@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wi-Fi Access Portal</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --mpesa-green: #4CAF50;
+            --secondary: #64748b;
+            --accent: #10b981;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-light: #64748b;
+            --border-radius: 12px;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            position: relative;
+            min-height: 600px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 24px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .view {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .view.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Pricing Grid */
+        .pricing-grid {
+            display: grid;
+            gap: 16px;
+            overflow-y: auto;
+            padding-bottom: 20px;
+        }
+
+        .price-card {
+            border: 2px solid #e2e8f0;
+            border-radius: var(--border-radius);
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .price-card:hover { border-color: var(--primary); background-color: #eff6ff; }
+        .price-card.selected { border-color: var(--primary); background-color: #eff6ff; box-shadow: 0 0 0 2px var(--primary); }
+        .price-tag { font-size: 1.2rem; font-weight: bold; color: var(--text-main); }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: auto;
+        }
+
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: var(--primary-dark); }
+        
+        .btn-secondary { background-color: transparent; color: var(--secondary); margin-top: 10px; }
+
+        /* Spinner Animation */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Modal Styles (M-PESA) */
+        .modal {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            z-index: 50;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .modal.open { display: flex; }
+
+        .modal-content {
+            background-color: white;
+            padding: 24px;
+            border-radius: 16px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .mpesa-logo {
+            background-color: var(--mpesa-green);
+            color: white;
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-bottom: 16px;
+            letter-spacing: 1px;
+        }
+
+        .form-group { margin-bottom: 20px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 0.9rem; font-weight: 600; color: var(--text-main); }
+        .form-group input { 
+            width: 100%; 
+            padding: 14px; 
+            border: 1px solid #cbd5e1; 
+            border-radius: 8px; 
+            font-size: 1rem; 
+        }
+        .form-group input:focus { outline: 2px solid var(--mpesa-green); border-color: transparent; }
+
+        .btn-mpesa {
+            background-color: var(--mpesa-green);
+            color: white;
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .btn-mpesa:disabled { opacity: 0.8; cursor: wait; }
+        .btn-mpesa:hover:not(:disabled) { background-color: #43a047; }
+
+        .btn-cancel {
+            background: none;
+            border: none;
+            color: var(--text-light);
+            margin-top: 16px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            text-decoration: underline;
+        }
+
+        /* Success Screen */
+        .success-message { text-align: center; padding: 40px 0; }
+        .success-icon { font-size: 4rem; color: var(--accent); margin-bottom: 16px; }
+        .success-details { background: #f0fdf4; padding: 15px; border-radius: 8px; border: 1px solid #bbf7d0; margin-top: 20px; }
+        .detail-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.95rem; }
+        .detail-row strong { color: var(--text-main); }
+        .time-highlight { color: var(--primary); font-weight: bold; font-size: 1.1rem; }
+
+        /* Toast */
+        .toast {
+            position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+            background: #334155; color: white; padding: 12px 24px; border-radius: 50px;
+            font-size: 0.9rem; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+            z-index: 100; width: 90%; text-align: center;
+        }
+        .toast.show { opacity: 1; }
+
+        /* Admin Styles */
+        .link-btn { background: none; border: none; color: var(--text-light); text-decoration: underline; cursor: pointer; font-size: 0.85rem; margin-top: 20px; display: block; margin: 20px auto 0; }
+        .stat-card { background: #f1f5f9; padding: 16px; border-radius: var(--border-radius); margin-bottom: 16px; }
+        .stat-value { font-size: 1.8rem; font-weight: bold; color: var(--primary); }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Toast -->
+    <div id="toast" class="toast">Notification message</div>
+
+    <header>
+        <h1 id="wifi-title">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+            <span id="router-name-display">Loading...</span> Wi-Fi
+        </h1>
+        <p>Connect to the high-speed internet</p>
+    </header>
+
+    <main>
+        <!-- View 1: Payment Gateway -->
+        <section id="view-payment" class="view active">
+            <h2 style="margin-bottom: 16px; font-size: 1.2rem;">Select a Plan</h2>
+            <div class="pricing-grid" id="pricing-container">
+                <!-- Generated by JS -->
+            </div>
+            <p id="assistance-text" style="margin-top: 16px; font-size: 0.9rem; color: var(--text-light); text-align: center;"></p>
+            <button class="btn btn-primary" id="btn-connect" onclick="openMpesaModal()">Connect Now</button>
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <button class="btn btn-secondary" style="flex:1;" onclick="window.location.href='/admin'">Admin Panel</button>
+            </div>
+        </section>
+
+        <!-- M-PESA Modal (Popup) -->
+        <div id="mpesa-modal" class="modal">
+            <div class="modal-content">
+                <div class="mpesa-logo">M-PESA</div>
+                <h3 style="margin-bottom: 10px;">Payment Required</h3>
+                <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 20px;">Enter your M-PESA number to receive an STK Push prompt.</p>
+
+                <div class="form-group">
+                    <label>M-PESA Number</label>
+                    <input type="tel" id="mpesa-phone" placeholder="07XX XXX XXX">
+                </div>
+                
+                <!-- PIN Removed -->
+                
+                <button class="btn-mpesa" id="btn-pay-mpesa" onclick="submitMpesaPayment()">Pay KES 0</button>
+                <button class="btn-cancel" onclick="closeMpesaModal()">Cancel</button>
+            </div>
+        </div>
+
+        <!-- View 2: Success -->
+        <section id="view-success" class="view">
+            <div class="success-message">
+                <div class="success-icon">✔</div>
+                <h2>Payment Successful!</h2>
+                <p style="margin-top: 10px; color: var(--text-light);">You are now connected.</p>
+                
+                <div class="success-details">
+                    <div class="detail-row">
+                        <span>Plan Purchased:</span>
+                        <strong id="success-plan-name">--</strong>
+                    </div>
+                    <div class="detail-row">
+                        <span>Time Allocated:</span>
+                        <span id="success-time" class="time-highlight">--</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>Amount Paid:</span>
+                        <strong id="success-amount">--</strong>
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-secondary" onclick="resetToHome()">Disconnect / Back</button>
+        </section>
+
+        <!-- View 3: Admin Login -->
+        <section id="view-admin-login" class="view">
+            <h2 style="margin-bottom: 20px; text-align: center;">Admin Access</h2>
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" id="admin-phone" placeholder="0712345678">
+            </div>
+            <button class="btn btn-primary" onclick="sendVerificationCode()">Send Code</button>
+            <button class="btn btn-secondary" onclick="showView('view-payment')">Back</button>
+        </section>
+
+        <!-- View 4: Admin Verify -->
+        <section id="view-admin-verify" class="view">
+            <h2 style="margin-bottom: 20px; text-align: center;">Enter Code</h2>
+            <p style="text-align: center; margin-bottom: 20px; font-size: 0.9rem; color: var(--text-light);">
+                Code sent to <strong id="display-phone"></strong>.
+            </p>
+            <div class="form-group">
+                <label>Verification Code</label>
+                <input type="number" id="verify-code" placeholder="123456">
+            </div>
+            <button class="btn btn-primary" onclick="verifyCode()">Login</button>
+        </section>
+
+        <!-- View 5: Dashboard -->
+        <section id="view-dashboard" class="view">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2>Dashboard</h2>
+                <button style="background:none; border:none; color:var(--danger); cursor:pointer;" onclick="logoutAdmin()">Logout</button>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Revenue (KES)</div>
+                <div class="stat-value" id="total-revenue">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Active Users</div>
+                <div class="stat-value" id="active-users-count">0</div>
+            </div>
+            <button class="btn btn-secondary" onclick="resetRevenueData()">Reset Data</button>
+        </section>
+    </main>
+</div>
+
+<script>
+    // --- Configuration ---
+    let plans = [
+        { id: 1, time: '30 Minutes', price: 5 },
+        { id: 2, time: '1 Hour', price: 10 },
+        { id: 3, time: '2 Hours', price: 15 },
+        { id: 4, time: '3 Hours', price: 20 },
+        { id: 5, time: '24 Hours', price: 30 }
+    ];
+
+    let selectedPlanId = null;
+    let generatedCode = null;
+    let adminPhone = "";
+
+    // Simulated Database
+    let db = { revenue: 0, activeUsers: 0 };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadPlans();
+        loadDb();
+    });
+
+    async function loadPlans() {
+        try {
+            const res = await fetch('/api/plans');
+            const data = await res.json();
+            if (data.length > 0) {
+                plans = data;
+                const routerName = data[0].name || 'Wi-Fi';
+                document.getElementById('router-name-display').innerText = routerName;
+                
+                // Display phone number if available
+                if (data[0].phone) {
+                    document.getElementById('assistance-text').innerText = `For assistance call ${data[0].phone}`;
+                }
+            }
+        } catch (e) {
+            console.log('Using default plans');
+            document.getElementById('router-name-display').innerText = 'Wi-Fi';
+        }
+        renderPlans();
+    }
+
+    // --- Navigation & UI Helpers ---
+    function showView(viewId) {
+        document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+        document.getElementById(viewId).classList.add('active');
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    // --- Plan Selection ---
+    function renderPlans() {
+        const container = document.getElementById('pricing-container');
+        container.innerHTML = '';
+        
+        plans.forEach(plan => {
+            const card = document.createElement('div');
+            card.className = 'price-card';
+            card.onclick = () => selectPlan(plan.id, card);
+            card.innerHTML = `
+                <div class="plan-info"><h3>${plan.time}</h3><span>High Speed</span></div>
+                <div class="price-tag">KES ${plan.price}</div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function selectPlan(id, cardElement) {
+        selectedPlanId = id;
+        document.querySelectorAll('.price-card').forEach(el => el.classList.remove('selected'));
+        cardElement.classList.add('selected');
+    }
+
+    // --- M-PESA Modal Logic ---
+    function openMpesaModal() {
+        if (!selectedPlanId) {
+            showToast("Please select a plan first.");
+            return;
+        }
+        const plan = plans.find(p => p.id === selectedPlanId);
+        const payBtn = document.getElementById('btn-pay-mpesa');
+        payBtn.innerText = `Pay KES ${plan.price}`;
+        payBtn.disabled = false; 
+        
+        // Clear previous inputs
+        document.getElementById('mpesa-phone').value = '';
+
+        document.getElementById('mpesa-modal').classList.add('open');
+    }
+
+    function closeMpesaModal() {
+        document.getElementById('mpesa-modal').classList.remove('open');
+    }
+
+    function submitMpesaPayment() {
+        const phone = document.getElementById('mpesa-phone').value;
+
+        // Validation: Only check phone number now
+        if (phone.length < 10) {
+            showToast("Please enter a valid M-PESA number.");
+            return;
+        }
+
+        const plan = plans.find(p => p.id === selectedPlanId);
+        const btn = document.getElementById('btn-pay-mpesa');
+        
+        // --- Spinner & Loading State ---
+        // Generic "Processing" message, no API wait text
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span> Processing...`;
+
+        setTimeout(() => {
+            // Update Logic
+            db.revenue += plan.price;
+            db.activeUsers += 1;
+            saveDb();
+
+            // Update Success View
+            document.getElementById('success-plan-name').innerText = plan.time;
+            document.getElementById('success-time').innerText = plan.time; 
+            document.getElementById('success-amount').innerText = `KES ${plan.price}`;
+
+            // Reset Button for next use
+            btn.innerText = `Pay KES ${plan.price}`;
+            
+            closeMpesaModal();
+
+            // Show Success
+            showView('view-success');
+        }, 2500); // 2.5 seconds simulated delay
+    }
+
+    // --- General Helpers ---
+    function resetToHome() {
+        if(db.activeUsers > 0) db.activeUsers -= 1;
+        saveDb();
+        showView('view-payment');
+    }
+
+    function sendVerificationCode() {
+        const p = document.getElementById('admin-phone').value;
+        if(p.length < 10) return showToast("Invalid phone");
+        adminPhone = p;
+        generatedCode = Math.floor(100000 + Math.random() * 900000).toString();
+        showToast(`WhatsApp Code: ${generatedCode}`);
+        document.getElementById('display-phone').innerText = p;
+        showView('view-admin-verify');
+    }
+
+    function verifyCode() {
+        const input = document.getElementById('verify-code').value;
+        if(input === generatedCode) {
+            updateDashboard();
+            showView('view-dashboard');
+        } else {
+            showToast("Wrong code");
+        }
+    }
+
+    function updateDashboard() {
+        document.getElementById('total-revenue').innerText = db.revenue;
+        document.getElementById('active-users-count').innerText = db.activeUsers;
+    }
+
+    function logoutAdmin() {
+        showView('view-payment');
+    }
+
+    function resetRevenueData() {
+        if(confirm("Reset data?")) {
+            db = { revenue: 0, activeUsers: 0 };
+            saveDb();
+            updateDashboard();
+        }
+    }
+
+    function saveDb() { localStorage.setItem('wifiGatewayDB', JSON.stringify(db)); }
+    function loadDb() { 
+        const s = localStorage.getItem('wifiGatewayDB');
+        if(s) db = JSON.parse(s);
+    }
+</script>
+
+</body>
+</html>
